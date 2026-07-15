@@ -1,0 +1,28 @@
+{
+  "_comment": "Copy this file to config.json and fill in your values",
+  "token_file": "config/6529_token.json",
+  "complaint_desk_wave": "YOUR_COMPLAINT_DESK_WAVE_UUID",
+  "karen_army_wave": "YOUR_KAREN_ARMY_WAVE_UUID",
+  "karen_contract": "0x8B9EFFAb5A396d58DF06893D63f8735E466aD0fc",
+  "karen_token_map": "config/karen_token_map.json",
+  "alchemy_key": "demo",
+  "data_dir": "data",
+  "audit_log": "data/audit_log.jsonl",
+  "wave_allowlist": [
+    "YOUR_COMPLAINT_DESK_WAVE_UUID",
+    "YOUR_KAREN_ARMY_WAVE_UUID"
+  ],
+  "ignore_handles": ["mirror", "gray", "karen_intern", "anon_wave_bot"],
+  "mention_handles": ["TheManager"],
+  "discovered_waves_file": "data/discovered_waves.json",
+  "wave_lookback_hours": 6,
+  "top_n_waves": 6,
+  "complaint_seen_file": "data/complaint_precheck_seen.json",
+  "karen_daily_seen_file": "data/karen_army_daily_seen.json",
+  "karen_daily_interval_hours": 20,
+  "frequency_file": "data/complaint_frequency.json",
+  "recruited_file": "data/complaint_recruited.json",
+  "subscribers_cache_file": "data/karen_army_subscribers.json",
+  "complaint_threshold": 3,
+  "rolling_window_days": 30
+}

@@ -1,0 +1,30 @@
+# Data files (created at runtime)
+data/
+*.jsonl
+*_seen.json
+discovered_waves.json
+complaint_frequency.json
+complaint_recruited.json
+
+# Config with secrets
+config/config.json
+config/6529_token.json
+config/karen_token_map.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Screenshots
+/tmp/card_images/
+*.png
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+cron.log

@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Manager's Report</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:wght@400;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #1a1510;
+    color: #2c1810;
+    font-family: 'Courier Prime', 'Courier New', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      repeating-linear-gradient(0deg, transparent, transparent 28px, rgba(120,80,40,0.03) 28px, rgba(120,80,40,0.03) 29px),
+      radial-gradient(ellipse at 30% 20%, rgba(180,140,80,0.08), transparent 60%),
+      radial-gradient(ellipse at 70% 80%, rgba(140,100,50,0.06), transparent 50%),
+      #1a1510;
+    z-index: 0;
+  }
+
+  /* ─── Toolbar ─── */
+  .toolbar {
+    position: relative; display: flex; align-items: center; gap: 6px; z-index: 200;
+    justify-content: center; padding: 12px 0 20px;
+  }
+  .toolbar button, .toolbar select {
+    background: #2a2018; border: 1px solid #4a3a2a; border-radius: 4px;
+    color: #8a7a6a; font-size: 0.75rem; padding: 6px 10px; cursor: pointer;
+    font-family: 'Courier Prime', monospace; transition: all 0.15s;
+  }
+  .toolbar button:hover, .toolbar select:hover { background: #3a2a1a; color: #b0a090; }
+  .toolbar button.active { color: #c0392b; border-color: #c0392b44; }
+
+  /* ─── Department filter bar ─── */
+  .filter-bar {
+    position: relative; display: flex; align-items: center; gap: 4px; z-index: 200;
+    flex-wrap: wrap; justify-content: center; padding: 12px 8px 4px;
+  }
+  .filter-chip {
+    background: #2a2018; border: 1px solid #4a3a2a; border-radius: 3px;
+    color: #6a5a4a; font-size: 0.7rem; padding: 4px 8px; cursor: pointer;
+    font-family: 'Courier Prime', monospace; transition: all 0.15s;
+    text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap;
+  }
+  .filter-chip:hover { border-color: #5a4a3a; color: #9a8a7a; }
+  .filter-chip.active { background: #3a2a1a; color: #c0392b; border-color: #c0392b66; }
+
+  /* ─── Stage ─── */
+  .stage {
+    width: 100%;
+    max-width: 1214px;
+    padding: 8px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ─── Header (compact — more room for the card) ─── */
+  .desk-header { text-align: center; margin-bottom: 6px; padding: 4px 0; }
+  .desk-header h1 {
+    font-family: 'Special Elite', monospace; font-size: 1.3rem; color: #c0392b;
+    letter-spacing: 2px; text-transform: uppercase;
+    text-shadow: 1px 1px 0 #1a1510, 2px 2px 4px rgba(0,0,0,0.5);
+  }
+
+  /* ─── Card ─── */
+  .card {
+    background: #f4ecd8;
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 24px, rgba(100,70,30,0.06) 24px, rgba(100,70,30,0.06) 25px),
+      radial-gradient(ellipse at 20% 10%, rgba(160,120,60,0.08), transparent 40%),
+      radial-gradient(ellipse at 80% 90%, rgba(120,80,30,0.06), transparent 40%),
+      linear-gradient(135deg, #f4ecd8, #e8dcc4);
+    border: 1px solid #c4b48c; border-radius: 2px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5), inset 0 0 40px rgba(100,70,30,0.08);
+    overflow: hidden; position: relative;
+    animation: fadeIn 0.4s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ─── Ticket number ─── */
+  .ticket-number {
+    padding: 16px 42px 12px; border-bottom: none;
+    font-size: 1rem; color: #8a7a5a; letter-spacing: 1px; text-transform: uppercase;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .ticket-number .ticket-id { font-weight: 700; color: #6a5a3a; }
+
+  /* ─── Complainant row (big PFP — stamp-style ID photo) ─── */
+  .complainant-row {
+    padding: 26px 42px 20px; display: flex; align-items: center; gap: 32px;
+    border-bottom: none;
+  }
+  .card-pfp {
+    width: 122px; height: 122px; border-radius: 8px; object-fit: cover;
+    border: 3px solid #6a5a3a; flex-shrink: 0; background: #ddd;
+    box-shadow: 2px 2px 6px rgba(0,0,0,0.15);
+  }
+  .card-pfp-placeholder {
+    width: 122px; height: 122px; border-radius: 8px; background: #c4b48c;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 3.2rem; color: #6a5a3a; flex-shrink: 0; border: 3px solid #6a5a3a;
+    font-family: 'Special Elite', monospace;
+    box-shadow: 2px 2px 6px rgba(0,0,0,0.15);
+  }
+  .complainant-info { flex: 1; }
+  .complainant-handle { font-size: 1.9rem; font-weight: 700; color: #2c1810; }
+  .complainant-source { font-size: 1.1rem; color: #7a6a4a; margin-top: 4px; }
+
+  /* ─── Badges ─── */
+  .badges-row { padding: 8px 42px; display: flex; gap: 10px; flex-wrap: wrap; border-bottom: none; }
+  .badge {
+    font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.8px;
+    padding: 0; border-radius: 0; font-weight: 700;
+    font-family: 'Courier Prime', monospace;
+  }
+  .badge-severity-Critical { background: none; color: #c0392b; border: none; }
+  .badge-severity-High { background: none; color: #a06020; border: none; }
+  .badge-severity-Moderate { background: none; color: #8a6a10; border: none; }
+  .badge-severity-Low { background: none; color: #2070a0; border: none; }
+  .badge-severity-Negligible { background: none; color: #5a5a5a; border: none; }
+  .badge-status { background: none; color: #3a2a1a; border: none; }
+  .badge-tag { background: none; color: #7a6a4a; border: none; text-transform: lowercase; }
+
+  /* ─── Unified text section (grievance + response same style) ─── */
+  .form-section {
+    padding: 26px 42px;
+    border-bottom: none;
+  }
+  .form-section-label {
+    font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px;
+    color: #8a7a5a; font-weight: 700; margin-bottom: 14px; display: block;
+  }
+  .form-section-text {
+    font-size: 1.45rem; line-height: 1.65; color: #2c1810;
+  }
+
+  /* ─── Stamp overlay ─── */
+  .stamp {
+    position: absolute; font-family: 'Special Elite', monospace;
+    font-size: 2rem; font-weight: 700; text-transform: uppercase; letter-spacing: 2px;
+    padding: 10px 24px; border: 3px double currentColor;
+    transform: rotate(-12deg); opacity: 0.35; pointer-events: none; z-index: 10;
+    text-shadow: 1px 1px 0 rgba(0,0,0,0.1);
+  }
+  .stamp-top-right { top: 80px; right: 80px; }
+  .stamp-center { top: 80px; right: 80px; transform: rotate(-12deg); }
+  .stamp-red { color: #c0392b; }
+  .stamp-blue { color: #2c5f8a; }
+  .stamp-green { color: #2a7a3a; }
+  .stamp-purple { color: #6a3a7a; }
+
+  /* ─── Verdict ─── */
+  .verdict {
+    padding: 20px 42px; background: #2c1810; color: #c4b48c;
+    font-family: 'Special Elite', monospace; font-size: 1.25rem;
+    text-transform: uppercase; letter-spacing: 1px; text-align: center;
+    border-bottom: 1px solid #1a1008;
+  }
+  .verdict-label { color: #8a6a3a; font-size: 0.8rem; display: block; margin-bottom: 7px; }
+  .verdict-text { color: #d4a017; }
+
+  /* ─── Footer ─── */
+  .card-footer {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 28px 10px; font-size: 0.65rem; color: #7a6a4a;
+    background: rgba(180,160,120,0.18);
+  }
+  .footer-left { white-space: nowrap; }
+  .progress-container { flex: 1; margin: 0 14px; }
+  .progress-label { font-size: 0.55rem; text-transform: uppercase; letter-spacing: 0.5px; color: #8a7a5a; margin-bottom: 2px; }
+  .progress-bar { height: 4px; background: #c4b488; border-radius: 1px; overflow: hidden; }
+  .progress-fill { height: 100%; background: #c0392b; transition: width 0.1s linear; }
+  .card-counter { font-variant-numeric: tabular-nums; white-space: nowrap; color: #6a5a3a; }
+
+  /* ─── Desk edge ─── */
+  .desk-edge {
+    width: 100%; max-width: 1214px; height: 24px;
+    background: linear-gradient(180deg, #3a2a1a, #2a1a0a);
+    border-radius: 0 0 8px 8px; margin: 0 auto;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4); position: relative; z-index: 1;
+  }
+  .desk-edge::after { content: ''; position: absolute; top: 4px; left: 0; right: 0; height: 1px; background: rgba(180,160,120,0.15); }
+
+  /* ─── Nav arrows ─── */
+  .nav-arrow {
+    position: fixed; top: 50%; transform: translateY(-50%);
+    background: #2a2018; border: 1px solid #4a3a2a; border-radius: 50%;
+    width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; color: #5a4a3a; font-size: 1.1rem; z-index: 50; user-select: none; transition: all 0.15s;
+  }
+  .nav-arrow:hover { background: #3a2a1a; color: #9a8a7a; }
+  .nav-left { left: 12px; } .nav-right { right: 12px; }
+
+  /* ─── States ─── */
+  .loading, .empty, .error {
+    text-align: center; padding: 60px 20px; color: #6a5a4a;
+    background: #f4ecd8; border: 1px solid #c4b488; border-radius: 2px;
+  }
+  .loading .spinner {
+    display: inline-block; width: 28px; height: 28px;
+    border: 3px solid #c4b488; border-top-color: #c0392b; border-radius: 50%;
+    animation: spin 0.8s linear infinite; margin-bottom: 12px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .empty h2 { font-size: 1rem; color: #6a5a3a; margin-bottom: 6px; font-family: 'Special Elite', monospace; }
+  .error { color: #c0392b; }
+</style>
+</head>
+<body>
+
+<div class="nav-arrow nav-left" onclick="prevCard()">‹</div>
+<div class="nav-arrow nav-right" onclick="nextCard()">›</div>
+
+<div class="stage" id="stage">
+  <div class="desk-header">
+    <h1>📋 The Manager's Report</h1>
+  </div>
+  <div class="loading"><div class="spinner"></div><p>Fetching complaints...</p></div>
+</div>
+
+<div class="desk-edge" id="desk-edge" style="display:none"></div>
+
+<div class="toolbar">
+  <button id="source-toggle" class="active" title="Toggle between Wave API and On-Chain (Arweave) data source" onclick="toggleSource()">Wave</button>
+  <button id="scope-toggle" class="active" title="Toggle between latest 100 and all cards" onclick="toggleScope()">Latest</button>
+  <select id="speed-select" title="Rotation speed">
+    <option value="5000">5s</option>
+    <option value="8000" selected>8s</option>
+    <option value="12000">12s</option>
+    <option value="20000">20s</option>
+  </select>
+  <button id="play-pause" class="active" title="Pause/Play">⏸</button>
+  <button id="refresh-btn" title="Refresh">↻</button>
+  <button id="download-btn" title="Download card as image">📸</button>
+</div>
+
+<div class="filter-bar" id="filter-bar"></div>
+
+<script>
+const WAVE_ID = "YOUR_COMPLAINT_DESK_WAVE_UUID"; // Set this to your Complaint Desk wave ID
+const API_BASE = "https://api.6529.io/api";
+const TMCR_CONTRACT = "YOUR_TMCR_CONTRACT_ADDRESS"; // Optional: TMemes Card Registry contract
+const ARWEAVE_BASE = ""; // Optional: Arweave base URL for metadata fallback
+let dataSource = 'wave'; // 'wave' or 'chain' — wave is default
+const IPFS_GATEWAY = "https://media.6529.io/ipfs/";
+const IPFS_FALLBACKS = [
+  "https://ipfs.io/ipfs/",
+  "https://gateway.pinata.cloud/ipfs/",
+];
+const KAREN_PFP_MAP_URL = "karen_pfp_map.json";
+let karenPfpMap = {};  // Optional: pre-populate with {handle: {pfp, token}} for faster PFP loading
+
+const DEPARTMENTS = {
+  "all": "All Complaints", "voting": "Vote Rage", "culture": "Vibes Violation",
+  "tech": "IT Disputes", "meta": "Main Stage Drama", "spam": "Spam & Noise",
+  "drama": "Karen Affairs", "other": "Miscellaneous Grievances",
+};
+
+// Context-aware stamps — matched to complaint metadata
+const STAMPS_BY_TAG = {
+  "voting": [
+    { text: "VOTE HELD HOSTAGE", class: "stamp-red", pos: "stamp-top-right" },
+    { text: "BALLOT BOX LOST", class: "stamp-red", pos: "stamp-top-right" },
+    { text: "DEMOCRACY INCONVENIENCED", class: "stamp-blue", pos: "stamp-center" },
+    { text: "ONE VOTE PER COMPLAINT", class: "stamp-green", pos: "stamp-top-right" },
+    { text: "ELECTION RIGGED (PROBABLY)", class: "stamp-purple", pos: "stamp-center" },
+  ],
+  "culture": [
+    { text: "CULTURAL INSUFFICIENCY", class: "stamp-purple", pos: "stamp-top-right" },
+    { text: "VIBE CHECK FAILED", class: "stamp-blue", pos: "stamp-top-right" },
+    { text: "MEME CURRENCY DECLINED", class: "stamp-red", pos: "stamp-center" },
+    { text: "TOO MUCH SWAG", class: "stamp-green", pos: "stamp-top-right" },
+  ],
+  "tech": [
+    { text: "IT DEPT ON STRIKE", class: "stamp-red", pos: "stamp-center" },
+    { text: "TRY TURNING IT OFF", class: "stamp-blue", pos: "stamp-top-right" },
+    { text: "404: SOLUTION NOT FOUND", class: "stamp-red", pos: "stamp-top-right" },
+    { text: "HAVE YOU TRIED JPEGs", class: "stamp-purple", pos: "stamp-top-right" },
+    { text: "BUG REPORTED TO NOBODY", class: "stamp-red", pos: "stamp-center" },
+  ],
+  "meta": [
+    { text: "MAIN STAGE DRAMA DETECTED", class: "stamp-blue", pos: "stamp-center" },
+    { text: "META-COMPLAINT FILED", class: "stamp-purple", pos: "stamp-top-right" },
+    { text: "TOO META FOR THIS OFFICE", class: "stamp-red", pos: "stamp-center" },
+    { text: "RECURSION ERROR", class: "stamp-red", pos: "stamp-top-right" },
+  ],
+  "spam": [
+    { text: "SPAM FOLDER (ACTIVE)", class: "stamp-green", pos: "stamp-top-right" },
+    { text: "UNSOLICITED AND UNWANTED", class: "stamp-red", pos: "stamp-top-right" },
+    { text: "PLEASE STOP", class: "stamp-red", pos: "stamp-center" },
+    { text: "BLOCKED IN SPIRIT", class: "stamp-purple", pos: "stamp-top-right" },
+  ],
+  "drama": [
+    { text: "KAREN AFFAIRS BUREAU", class: "stamp-purple", pos: "stamp-center" },
+    { text: "DRAMA QUEEN CERTIFIED", class: "stamp-red", pos: "stamp-top-right" },
+    { text: "ESCALATED TO REALITY TV", class: "stamp-blue", pos: "stamp-center" },
+    { text: "MANAGER UNAVAILABLE FOREVER", class: "stamp-red", pos: "stamp-center" },
+  ],
+  "other": [
+    { text: "WRONG DEPARTMENT", class: "stamp-green", pos: "stamp-top-right" },
+    { text: "BENEATH MY PAY GRADE", class: "stamp-purple", pos: "stamp-center" },
+    { text: "FILED IN CIRCULAR FILE", class: "stamp-red", pos: "stamp-top-right" },
+    { text: "PLEASE TAKE A NUMBER", class: "stamp-green", pos: "stamp-top-right" },
+    { text: "RETURN TO SENDER", class: "stamp-green", pos: "stamp-top-right" },
+  ],
+};
+
+const STAMPS_BY_STATUS = {
+  "Filed": [
+    { text: "FILED AND FORGOTTEN", class: "stamp-blue", pos: "stamp-top-right" },
+    { text: "PAPERWORK IN PROGRESS", class: "stamp-green", pos: "stamp-top-right" },
+  ],
+  "Under Review": [
+    { text: "UNDER REVIEW (INDEFINITELY)", class: "stamp-purple", pos: "stamp-center" },
+    { text: "REVIEW PENDING APPROVAL", class: "stamp-blue", pos: "stamp-top-right" },
+  ],
+  "Dismissed": [
+    { text: "DENIED", class: "stamp-red", pos: "stamp-top-right" },
+    { text: "CASE CLOSED (NEVER OPENED)", class: "stamp-red", pos: "stamp-center" },
+    { text: "DISMISSED WITH PREJUDICE", class: "stamp-red", pos: "stamp-top-right" },
+  ],
+  "Filed in Circular File": [
+    { text: "CIRCULAR FILE = TRASH", class: "stamp-red", pos: "stamp-top-right" },
+    { text: "NO REFUNDS", class: "stamp-red", pos: "stamp-top-right" },
+    { text: "DEPOSITED IN SHREDDER", class: "stamp-red", pos: "stamp-center" },
+  ],
+};
+
+const STAMPS_BY_SEVERITY = {
+  "Critical": [
+    { text: "CRITICAL: IGNORE IMMEDIATELY", class: "stamp-red", pos: "stamp-center" },
+    { text: "RED ALERT (FILING CABINET)", class: "stamp-red", pos: "stamp-top-right" },
+  ],
+  "High": [
+    { text: "HIGH PRIORITY (BOTTOM SHELF)", class: "stamp-red", pos: "stamp-top-right" },
+    { text: "ESCALATED TO EMPTY CHAIR", class: "stamp-blue", pos: "stamp-center" },
+  ],
+  "Moderate": [
+    { text: "MODERATELY IGNORED", class: "stamp-purple", pos: "stamp-top-right" },
+    { text: "SKILL ISSUE", class: "stamp-red", pos: "stamp-top-right" },
+  ],
+  "Low": [
+    { text: "LOW PRIORITY (HIGH SHELF)", class: "stamp-green", pos: "stamp-top-right" },
+    { text: "NEEDS MORE TDH", class: "stamp-purple", pos: "stamp-top-right" },
+  ],
+  "Negligible": [
+    { text: "NEGLIGIBLE (LIKE YOUR VOTE)", class: "stamp-green", pos: "stamp-top-right" },
+    { text: "BARELY A COMPLAINT", class: "stamp-green", pos: "stamp-top-right" },
+  ],
+};
+
+function pickStamp(tag, severity, status, seed) {
+  // Build a pool of matching stamps from all three categories
+  let pool = [];
+  if (STAMPS_BY_TAG[tag]) pool = pool.concat(STAMPS_BY_TAG[tag]);
+  if (STAMPS_BY_STATUS[status]) pool = pool.concat(STAMPS_BY_STATUS[status]);
+  if (STAMPS_BY_SEVERITY[severity]) pool = pool.concat(STAMPS_BY_SEVERITY[severity]);
+  if (pool.length === 0) pool = STAMPS_BY_TAG["other"];
+  return pool[seed % pool.length];
+}
+
+const VERDICTS = {
+  "Critical": ["Valid but annoying", "Escalated to someone who muted the wave", "Catastrophic enough to ignore"],
+  "High": ["Denied due to insufficient Karen energy", "Needs more TDH", "Approved for public complaining"],
+  "Moderate": ["Needs more JPEGs", "Filed under 'not our problem'", "Probably right, don't care"],
+  "Low": ["Dismissed for lack of conviction", "Mildly inconvenient", "Logged and immediately forgotten"],
+  "Negligible": ["What even is this", "Insufficient grievance density", "Please come back with a real complaint"],
+};
+
+const PROGRESS_LABELS = [
+  "Complaint escalation meter", "Manager patience remaining", "Time until next grievance",
+  "Bureaucracy loading...", "Time until this complaint is ignored", "Complaint expiration timer",
+];
+
+let allCards = [], filteredCards = [], currentIndex = 0, isPlaying = true;
+let rotateInterval = null, progressInterval = null, rotateSpeed = 8000, progressStart = 0;
+let activeFilter = 'all';
+let cardScope = 'latest'; // 'latest' = last 100 drops, 'all' = paginated fetch of everything
+let isLoadingAll = false;
+
+function hashStr(s) { let h = 0; for (let i = 0; i < s.length; i++) { h = ((h << 5) - h + s.charCodeAt(i)) | 0; } return Math.abs(h); }
+function ipfsToUrl(link) { if (!link) return ""; if (link.startsWith("ipfs://")) return IPFS_GATEWAY + link.slice(7); if (link.startsWith("http")) return link; return link; }
+function ipfsFallbackUrl(link, fallbackIndex) { if (!link || !link.startsWith("ipfs://")) return ""; if (fallbackIndex < IPFS_FALLBACKS.length) return IPFS_FALLBACKS[fallbackIndex] + link.slice(7); return ""; }
+function tryFallbackPfp(img) {
+  var raw = img.getAttribute("data-original-pfp");
+  var idx = parseInt(img.getAttribute("data-fallback") || "0") + 1;
+  if (raw && raw.startsWith("ipfs://")) {
+    var nextUrl = ipfsFallbackUrl(raw, idx);
+    if (nextUrl) { img.setAttribute("data-fallback", idx); img.src = nextUrl; return; }
+  }
+  // All fallbacks exhausted — show placeholder
+  img.outerHTML = '<div class="card-pfp-placeholder">' + (img.alt || "?").replace("@","").charAt(0).toUpperCase() + '</div>';
+}
+function timeAgo(ts) { if (!ts) return ""; const d = Math.floor((Date.now()-ts)/86400000); if (d>0) return d+"d ago"; const h = Math.floor((Date.now()-ts)/3600000); if (h>0) return h+"h ago"; const m = Math.floor((Date.now()-ts)/60000); if (m>0) return m+"m ago"; return "just now"; }
+function formatDateTime(ts) { if (!ts) return ""; const d = new Date(ts); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' · ' + d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }) + ' UTC'; }
+function escapeHtml(text) { const d = document.createElement("div"); d.textContent = text; return d.innerHTML; }
+function getMeta(drop) { const m = {}; for (const item of (drop.metadata || [])) m[item.data_key] = item.data_value; return m; }
+
+function collectTags() { const t = new Set(); for (const c of allCards) { const m = getMeta(c); if (m.tag) t.add(m.tag); } return [...t].sort(); }
+
+function renderFilterBar() {
+  const tags = collectTags();
+  const bar = document.getElementById('filter-bar');
+  let html = `<button class="filter-chip ${activeFilter==='all'?'active':''}" onclick="setFilter('all')">All Complaints</button>`;
+  for (const tag of tags) { const dept = DEPARTMENTS[tag] || tag; html += `<button class="filter-chip ${activeFilter===tag?'active':''}" onclick="setFilter('${tag}')">${escapeHtml(dept)}</button>`; }
+  bar.innerHTML = html;
+}
+
+function setFilter(tag) { activeFilter = tag; applyFilter(); renderFilterBar(); }
+
+function applyFilter() {
+  filteredCards = activeFilter === 'all' ? [...allCards] : allCards.filter(c => getMeta(c).tag === activeFilter);
+  currentIndex = 0;
+  if (filteredCards.length > 0) { renderCard(); if (isPlaying) startRotation(); }
+  else {
+    document.getElementById('stage').innerHTML = deskHeaderHTML() + '<div class="empty"><h2>No complaints in this department</h2><p>The file cabinet is empty.</p></div>';
+    stopRotation();
+  }
+  document.getElementById('desk-edge').style.display = filteredCards.length > 0 ? 'block' : 'none';
+}
+
+function deskHeaderHTML() {
+  return `<div class="desk-header"><h1>📋 The Manager's Report</h1></div>`;
+}
+
+function renderCard() {
+  if (filteredCards.length === 0) return;
+  const drop = filteredCards[currentIndex];
+  const m = getMeta(drop);
+  const handle = m.handle || "unknown", complaint = m.complaint || "";
+  const sourceWave = m.source_wave || "", response = m.response || "";
+  const severity = m.severity || "Low", status = m.status || "Filed", tag = m.tag || "other";
+  const createdAt = drop.created_at || 0, dropId = drop.id || "", serial = drop.serial_no || 0;
+
+  // Override PFP with Karen NFT image if this handle has a Karen token
+  // but the metadata doesn't already have the right one (fixes old posts)
+  let pfpUrl = ipfsToUrl(m.pfp || "");
+  let karenToken = m.karen_token_id || "";
+  const karenEntry = karenPfpMap[handle.toLowerCase()];
+  if (karenEntry) {
+    if (!karenToken) { karenToken = String(karenEntry.token); }
+    pfpUrl = karenEntry.pfp;  // Always prefer Karen NFT image
+  }
+
+  const seed = hashStr(dropId + severity + status);
+  const stamp = pickStamp(tag, severity, status, seed);
+  const verdictOptions = VERDICTS[severity] || VERDICTS["Low"];
+  const verdict = verdictOptions[seed % verdictOptions.length];
+  const progressLabel = PROGRESS_LABELS[seed % PROGRESS_LABELS.length];
+
+  const year = new Date(createdAt).getFullYear();
+  const ticketNum = `CD-${year}-${String(serial).padStart(4, '0')}`;
+
+  const pfpRaw = m.pfp || "";
+  const pfpHtml = pfpUrl
+    ? `<img class="card-pfp" src="${pfpUrl}" alt="@${handle}" data-original-pfp="${pfpRaw}" data-fallback="0" onerror="tryFallbackPfp(this)">`
+    : `<div class="card-pfp-placeholder">${handle.charAt(0).toUpperCase()}</div>`;
+
+  let badges = '';
+  if (severity) badges += `<span class="badge badge-severity-${severity}">${escapeHtml(severity)}</span>`;
+  if (status) badges += `<span class="badge badge-status">${escapeHtml(status)}</span>`;
+  if (tag) badges += `<span class="badge badge-tag">${escapeHtml(DEPARTMENTS[tag] || tag)}</span>`;
+
+  const showStamp = true;
+  const cardNumber = m.card_number || "";
+  const dateFiled = m.date_filed || "";
+
+  document.getElementById('stage').innerHTML = `
+    ${deskHeaderHTML()}
+    <div class="card" id="current-card">
+      ${showStamp ? `<div class="stamp ${stamp.class} ${stamp.pos}">${stamp.text}</div>` : ''}
+      <div class="ticket-number"><span class="ticket-id">TICKET #${ticketNum}</span><span>${formatDateTime(createdAt)}</span></div>
+      <div class="complainant-row">${pfpHtml}<div class="complainant-info"><div class="complainant-handle">@${escapeHtml(handle)}</div><div class="complainant-source">📍 ${escapeHtml(sourceWave)}${karenToken ? ` · Karen #${karenToken}` : ''}</div></div></div>
+      ${badges ? `<div class="badges-row">${badges}</div>` : ''}
+      <div class="form-section"><span class="form-section-label">Grievance</span><div class="form-section-text">${escapeHtml(complaint)}</div></div>
+      <div class="form-section"><span class="form-section-label">Manager's Response</span><div class="form-section-text">${escapeHtml(response)}</div></div>
+      <div class="verdict"><span class="verdict-label">Official Verdict</span><span class="verdict-text">${escapeHtml(verdict)}</span></div>
+      <div class="card-footer">
+        <span class="footer-left">${escapeHtml(DEPARTMENTS[tag] || 'Miscellaneous')}</span>
+        <div class="progress-container"><div class="progress-label">${escapeHtml(progressLabel)}</div><div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div></div>
+        <span class="card-counter">${currentIndex + 1} / ${filteredCards.length} <span style="opacity:0.6;font-size:0.85em;">(${cardScope === 'all' ? 'all' : 'latest ' + filteredCards.length})${dataSource === 'chain' ? ' · 🔗' : ''}</span></span>
+      </div>
+    </div>`;
+  document.getElementById('desk-edge').style.display = 'block';
+}
+
+function startRotation() {
+  stopRotation();
+  if (!isPlaying || filteredCards.length <= 1) return;
+  progressStart = Date.now();
+  progressInterval = setInterval(() => { const f = document.getElementById('progress-fill'); if (f) f.style.width = Math.min(100, ((Date.now()-progressStart)/rotateSpeed)*100) + '%'; }, 50);
+  rotateInterval = setTimeout(nextCard, rotateSpeed);
+}
+function stopRotation() {
+  if (rotateInterval) { clearTimeout(rotateInterval); rotateInterval = null; }
+  if (progressInterval) { clearInterval(progressInterval); progressInterval = null; }
+  const f = document.getElementById('progress-fill'); if (f) f.style.width = '0%';
+}
+function nextCard() { if (filteredCards.length===0) return; currentIndex = (currentIndex+1) % filteredCards.length; renderCard(); if (isPlaying) startRotation(); }
+function prevCard() { if (filteredCards.length===0) return; currentIndex = (currentIndex-1+filteredCards.length) % filteredCards.length; renderCard(); if (isPlaying) startRotation(); }
+function togglePlayPause() { isPlaying = !isPlaying; const b = document.getElementById('play-pause'); b.textContent = isPlaying ? '⏸' : '▶'; b.classList.toggle('active', isPlaying); if (isPlaying) startRotation(); else stopRotation(); }
+
+// ─── On-chain fallback: fetch cards from Arweave (TMCR contract) ───
+async function loadCardsFromChain() {
+  const cards = [];
+  // Fetch tokens 1 through 100 (safety cap) from Arweave
+  for (let tid = 1; tid <= 100; tid++) {
+    try {
+      const resp = await fetch(`${ARWEAVE_BASE}/${tid}`);
+      if (!resp.ok) break; // No more tokens
+      const meta = await resp.json();
+      if (!meta.name || meta.name === `#${tid}`) {
+        // Token exists but metadata not yet indexed — skip
+        continue;
+      }
+      // Stop if the name doesn't match the expected token ID
+      // Arweave returns token #1's data for non-existent IDs
+      const expectedName = `Complaint #${String(tid).padStart(3, '0')}`;
+      if (meta.name !== expectedName) {
+        break;
+      }
+      // Parse description: "Complainant: @handle\nComplaint: ...\nVerdict: ..."
+      const desc = meta.description || '';
+      let handle = '', complaint = '', verdict = '', response = '';
+      for (const line of desc.split('\n')) {
+        if (line.startsWith('Complainant:')) handle = line.replace('Complainant:', '').trim().replace('@', '');
+        else if (line.startsWith('Complaint:')) complaint = line.replace('Complaint:', '').trim();
+        else if (line.startsWith('Verdict:')) { verdict = line.replace('Verdict:', '').trim(); response = verdict; }
+      }
+      // Build a pseudo-drop object matching the wave API structure
+      cards.push({
+        serial_no: 1000000 + tid, // Synthetic serial for on-chain cards
+        id: `onchain-${tid}`,
+        author: { handle: 'YourBotHandle', pfp: '' },
+        parts: [{ content: `Complaint from @${handle}`, media: [] }],
+        metadata: [
+          { data_key: 'handle', data_value: handle },
+          { data_key: 'complaint', data_value: complaint },
+          { data_key: 'response', data_value: response },
+          { data_key: 'severity', data_value: '' },
+          { data_key: 'status', data_value: '' },
+          { data_key: 'tag', data_value: '' },
+          { data_key: 'source_wave', data_value: 'On-Chain (Arweave)' },
+          { data_key: 'pfp', data_value: '' },
+          { data_key: 'card_image', data_value: meta.image || '' },
+        ],
+        _onchain: true,
+        _token_id: tid,
+        _image_url: meta.image || '',
+        _desc_raw: desc,
+      });
+    } catch (e) {
+      break; // No more tokens on-chain
+    }
+  }
+  return cards;
+}
+
+async function loadCards() {
+  document.getElementById('stage').innerHTML = deskHeaderHTML() + '<div class="loading"><div class="spinner"></div><p>Fetching complaints' + (cardScope === 'all' ? ' (loading all)...' : '...') + '</p></div>';
+  document.getElementById('desk-edge').style.display = 'none';
+  try {
+    if (dataSource === 'chain') {
+      // Force on-chain mode (user toggled or API failed previously)
+      const chainCards = await loadCardsFromChain();
+      allCards = chainCards;
+      if (allCards.length === 0) { document.getElementById('stage').innerHTML = deskHeaderHTML() + '<div class="empty"><h2>No on-chain tokens found</h2><p>The Complaint Desk contract may be empty or Arweave is unreachable.</p></div>'; return; }
+      renderFilterBar(); applyFilter();
+      return;
+    }
+    let drops = [];
+    if (cardScope === 'all') {
+      // Paginated fetch — get all drops 50 at a time
+      let page = 1;
+      while (true) {
+        const resp = await fetch(`${API_BASE}/waves/${WAVE_ID}/drops?sort_direction=DESC&limit=50&page=${page}`);
+        if (!resp.ok) throw new Error(`API ${resp.status}`);
+        const data = await resp.json();
+        const batch = data.drops || [];
+        drops = drops.concat(batch);
+        if (!data.next || batch.length === 0) break;
+        page++;
+        if (page > 40) break; // Safety cap at 2000 drops
+      }
+    } else {
+      // Latest only — single fetch of 100
+      const resp = await fetch(`${API_BASE}/waves/${WAVE_ID}/drops?sort_direction=DESC&limit=100`);
+      if (!resp.ok) throw new Error(`API ${resp.status}`);
+      drops = (await resp.json()).drops || [];
+    }
+    allCards = drops.filter(d => {
+      if (!d.metadata || d.metadata.length === 0) return false;
+      const m = getMeta(d);
+      // Skip image-only companion drops (card_image=true but no complaint text)
+      // But keep full card drops that have card_image=true AND complaint metadata
+      if (m.card_image === "true" && !m.complaint) return false;
+      if (!m.handle && !m.complaint) return false;
+      return true;
+    });
+    if (allCards.length === 0) { document.getElementById('stage').innerHTML = deskHeaderHTML() + '<div class="empty"><h2>No complaints filed yet</h2><p>The Complaint Desk is suspiciously quiet.</p></div>'; return; }
+    renderFilterBar(); applyFilter();
+  } catch (err) {
+    // ─── FALLBACK: 6529 API failed — try on-chain data from Arweave ───
+    console.warn('Wave API failed, falling back to on-chain:', err.message);
+    document.getElementById('stage').innerHTML = deskHeaderHTML() + '<div class="loading"><div class="spinner"></div><p>Wave API unavailable — fetching from blockchain (Arweave)...</p></div>';
+    try {
+      const chainCards = await loadCardsFromChain();
+      if (chainCards.length > 0) {
+        dataSource = 'chain'; // Stay in chain mode until manual refresh
+        updateSourceToggle();
+        allCards = chainCards;
+        renderFilterBar(); applyFilter();
+        return;
+      }
+    } catch (chainErr) {
+      console.warn('On-chain fallback also failed:', chainErr.message);
+    }
+    document.getElementById('stage').innerHTML = deskHeaderHTML() + `<div class="error"><p>Failed to load from both wave API and blockchain.</p><p style="font-size:0.8rem;margin-top:8px;opacity:0.7">Wave: ${err.message} | Chain: ${chainErr ? chainErr.message : 'no tokens'}</p></div>`;
+  }
+}
+
+document.getElementById('play-pause').addEventListener('click', togglePlayPause);
+document.getElementById('refresh-btn').addEventListener('click', () => { stopRotation(); loadCards(); });
+document.getElementById('speed-select').addEventListener('change', (e) => { rotateSpeed = parseInt(e.target.value); if (isPlaying) startRotation(); });
+document.getElementById('download-btn').addEventListener('click', downloadCard);
+function toggleScope() {
+  cardScope = cardScope === 'latest' ? 'all' : 'latest';
+  const btn = document.getElementById('scope-toggle');
+  btn.textContent = cardScope === 'latest' ? 'Latest' : 'All';
+  btn.classList.toggle('active', cardScope === 'latest');
+  stopRotation();
+  currentIndex = 0;
+  loadCards();
+}
+function toggleSource() {
+  dataSource = dataSource === 'wave' ? 'chain' : 'wave';
+  updateSourceToggle();
+  stopRotation();
+  currentIndex = 0;
+  loadCards();
+}
+function updateSourceToggle() {
+  const btn = document.getElementById('source-toggle');
+  btn.textContent = dataSource === 'wave' ? 'Wave' : 'Chain';
+  btn.classList.toggle('active', dataSource === 'wave');
+}
+document.addEventListener('keydown', (e) => { if (e.key==='ArrowRight') nextCard(); else if (e.key==='ArrowLeft') prevCard(); else if (e.key===' ') { e.preventDefault(); togglePlayPause(); } });
+
+// Load html2canvas dynamically
+const h2cScript = document.createElement('script');
+h2cScript.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+document.head.appendChild(h2cScript);
+
+function downloadCard() {
+  const card = document.getElementById('current-card');
+  if (!card || typeof html2canvas === 'undefined') {
+    alert('Card not ready or download library still loading. Try again in a moment.');
+    return;
+  }
+  const drop = filteredCards[currentIndex];
+  const m = getMeta(drop);
+  const handle = m.handle || 'unknown';
+  const serial = drop.serial_no || 0;
+  const filename = `complaint-${handle}-${serial}.png`;
+
+  html2canvas(card, {
+    backgroundColor: '#f4ecd8',
+    scale: 2,
+    useCORS: true,
+    allowTaint: false,
+    logging: false,
+  }).then(canvas => {
+    canvas.toBlob(blob => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 'image/png');
+  }).catch(err => {
+    console.error('Download failed:', err);
+    alert('Download failed: ' + err.message);
+  });
+}
+
+// Karen PFP map is embedded inline — no fetch needed. Load cards directly.
+loadCards();
+</script>
+</body>
+</html>
